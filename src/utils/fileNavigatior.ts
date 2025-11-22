@@ -354,6 +354,33 @@ export async function displayFileLineSuggester(
 				targetFileName = targetFileName.replace("__CREATE_NEW__:", "");
 			}
 
+			// Force add to recent files if it's a valid file path and not a special command
+			if (
+				typeof targetFileName === "string" && 
+				targetFileName !== TAG_FILE_SEARCH && 
+				targetFileName !== TAG_BLOCK_SEARCH &&
+				!targetFileName.includes("DNPTODAY") &&
+				!targetFileName.includes("DNPTOMORROW") &&
+				!targetFileName.includes(".md;")
+			) {
+				// We need to briefly open the file to register it in Obsidian's recent files list
+				// Checking if it's already the active file to avoid redundant operations
+				const activeFile = plugin.app.workspace.getActiveFile();
+				if (!activeFile || activeFile.path !== targetFileName) {
+					// Open in a new leaf but don't activate it, then close it immediately
+					// This is a workaround since there's no direct API to push to history
+					const file = plugin.app.metadataCache.getFirstLinkpathDest(getLinkpath(targetFileName), "/");
+					if (file) {
+						// Record current active leaf to restore focus if needed (though we try not to steal it)
+						// Opening in background (active: false) helps minimize disruption
+						const leaf = plugin.app.workspace.getLeaf('tab');
+						await leaf.openFile(file, { active: false, state: { mode: 'source' } });
+						// We don't want to keep this leaf open, just needed to trigger history recording
+						leaf.detach();
+					}
+				}
+			}
+
 			if (targetFileName === TAG_FILE_SEARCH) {
 				await createTagFileListChooser(
 					plugin,
