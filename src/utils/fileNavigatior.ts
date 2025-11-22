@@ -345,10 +345,9 @@ async function addFileToRecentFiles(plugin: TextTransporterPlugin, targetFileNam
 		}
 
 		// Remove if exists to push to top
-		const index = plugin.settings.recentFiles.indexOf(targetFileName);
-		if (index > -1) {
-			plugin.settings.recentFiles.splice(index, 1);
-		}
+		plugin.settings.recentFiles = plugin.settings.recentFiles.filter(
+			(file) => file !== targetFileName,
+		);
 
 		// Add to top
 		plugin.settings.recentFiles.unshift(targetFileName);
