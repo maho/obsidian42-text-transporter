@@ -53,8 +53,24 @@ async function getFiles(
 	}
 }
 
-async function addLastOpenFiles(app: App, responseArray: Array<SuggesterItem>) {
+async function addLastOpenFiles(
+	app: App,
+	plugin: TextTransporterPlugin,
+	responseArray: Array<SuggesterItem>,
+) {
+	// Start with Obsidian's last open files
 	const lastOpenFiles = app.workspace.getLastOpenFiles();
+	
+	// Add plugin's own recent files history
+	if (plugin.settings.recentFiles && plugin.settings.recentFiles.length > 0) {
+		// Append unique recent files that aren't already in lastOpenFiles
+		for (const file of plugin.settings.recentFiles) {
+			if (!lastOpenFiles.includes(file)) {
+				lastOpenFiles.push(file);
+			}
+		}
+	}
+
 	if (lastOpenFiles.length === 0) return;
 
 	//confirm file exists
@@ -140,7 +156,7 @@ export default class FileSystem {
 			results,
 			this.exclusionFolders,
 		);
-		await addLastOpenFiles(this.plugin.app, results);
+		await addLastOpenFiles(this.plugin.app, this.plugin, results);
 		return results;
 	}
 
@@ -152,7 +168,7 @@ export default class FileSystem {
 			results,
 			this.exclusionFolders,
 		);
-		await addLastOpenFiles(this.plugin.app, results);
+		await addLastOpenFiles(this.plugin.app, this.plugin, results);
 		return results;
 	}
 }

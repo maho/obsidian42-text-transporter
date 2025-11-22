@@ -328,9 +328,9 @@ export async function createTagBlockListChooser(
 // if returnEndPoint = true, another suggester is shown so user can select endpoint of selection from file
 // show top will diplsay -- top at top of suggester
 // pullTypeRequest - if it is a pull type reqeust, this should be true, some commands might need different behavior if a pull
-// Helper to force add a file to Obsidian's recent files list
+// Helper to add a file to the plugin's recent files list
 async function addFileToRecentFiles(plugin: TextTransporterPlugin, targetFileName: string): Promise<void> {
-	// Force add to recent files if it's a valid file path and not a special command
+	// Add to recent files if it's a valid file path and not a special command
 	if (
 		typeof targetFileName === "string" && 
 		targetFileName !== TAG_FILE_SEARCH && 
@@ -339,22 +339,26 @@ async function addFileToRecentFiles(plugin: TextTransporterPlugin, targetFileNam
 		!targetFileName.includes("DNPTOMORROW") &&
 		!targetFileName.includes(".md;")
 	) {
-		// We need to briefly open the file to register it in Obsidian's recent files list
-		// Checking if it's already the active file to avoid redundant operations
-		const activeFile = plugin.app.workspace.getActiveFile();
-		if (!activeFile || activeFile.path !== targetFileName) {
-			// Open in a new leaf but don't activate it, then close it immediately
-			// This is a workaround since there's no direct API to push to history
-			const file = plugin.app.metadataCache.getFirstLinkpathDest(getLinkpath(targetFileName), "/");
-			if (file) {
-				// Record current active leaf to restore focus if needed (though we try not to steal it)
-				// Opening in background (active: false) helps minimize disruption
-				const leaf = plugin.app.workspace.getLeaf('tab');
-				await leaf.openFile(file, { active: false, state: { mode: 'source' } });
-				// We don't want to keep this leaf open, just needed to trigger history recording
-				leaf.detach();
-			}
+		// Initialize if undefined
+		if (!plugin.settings.recentFiles) {
+			plugin.settings.recentFiles = [];
 		}
+
+		// Remove if exists to push to top
+		const index = plugin.settings.recentFiles.indexOf(targetFileName);
+		if (index > -1) {
+			plugin.settings.recentFiles.splice(index, 1);
+		}
+
+		// Add to top
+		plugin.settings.recentFiles.unshift(targetFileName);
+
+		// Limit to 20 recent files
+		if (plugin.settings.recentFiles.length > 20) {
+			plugin.settings.recentFiles.pop();
+		}
+
+		await plugin.saveSettings();
 	}
 }
 
