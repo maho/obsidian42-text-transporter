@@ -58,16 +58,17 @@ async function addLastOpenFiles(
 	plugin: TextTransporterPlugin,
 	responseArray: Array<SuggesterItem>,
 ) {
-	// Start with Obsidian's last open files
-	const lastOpenFiles = app.workspace.getLastOpenFiles();
-	
-	// Add plugin's own recent files history
+	// Start with plugin's own recent files history (most preferred)
+	const lastOpenFiles: string[] = [];
 	if (plugin.settings.recentFiles && plugin.settings.recentFiles.length > 0) {
-		// Append unique recent files that aren't already in lastOpenFiles
-		for (const file of plugin.settings.recentFiles) {
-			if (!lastOpenFiles.includes(file)) {
-				lastOpenFiles.push(file);
-			}
+		lastOpenFiles.push(...plugin.settings.recentFiles);
+	}
+
+	// Append Obsidian's last open files (if not already present)
+	const systemRecentFiles = app.workspace.getLastOpenFiles();
+	for (const file of systemRecentFiles) {
+		if (!lastOpenFiles.includes(file)) {
+			lastOpenFiles.push(file);
 		}
 	}
 
