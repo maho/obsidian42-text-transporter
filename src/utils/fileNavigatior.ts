@@ -77,6 +77,30 @@ export async function createFileChooser(
 		}
 	}
 
+	// add last open files to the top of the list
+	/*
+	const lastOpenFiles = plugin.app.workspace.getLastOpenFiles();
+	if (lastOpenFiles.length > 0) {
+		for (let i = lastOpenFiles.length - 1; i >= 0; i--) {
+			const recentFile = lastOpenFiles[i];
+			//remove recent file from list if it exists to avoid duplicates
+			for (let iFile = 0; iFile < fileList.length; iFile++) {
+				if (recentFile === fileList[iFile].info) {
+					fileList.splice(iFile, 1);
+					break;
+				}
+			}
+			if (await plugin.app.vault.adapter.exists(recentFile)) {
+				fileList.unshift({
+					display: recentFile,
+					info: recentFile,
+					isRecent: true,
+				});
+			}
+		}
+	}
+	*/
+
 	const chooser = new GenericFuzzySuggester(plugin);
 	chooser.setPlaceholder("Select a file");
 	
