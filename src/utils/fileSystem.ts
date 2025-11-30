@@ -76,8 +76,9 @@ async function addLastOpenFiles(app: App, responseArray: Array<SuggesterItem>) {
 	// add recent  files  to the top of the list
 	for (let i = lastOpenFiles.length - 1; i >= 0; i--)
 		responseArray.unshift({
-			display: `Recent file: ${lastOpenFiles[i]}`,
+			display: lastOpenFiles[i],
 			info: lastOpenFiles[i],
+			isRecent: true,
 		}); //add file to array
 }
 

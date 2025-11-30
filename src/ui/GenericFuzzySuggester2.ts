@@ -5,6 +5,7 @@ export interface SuggesterItem {
 	display: string; // displayed to user
 	// biome-ignore lint/suspicious/noExplicitAny: <explanation>
 	info: any; // supplmental info for the callback
+	isRecent?: boolean;
 }
 
 /* USAGE: 
@@ -61,17 +62,46 @@ export class GenericFuzzySuggester extends FuzzySuggestModal<SuggesterItem> {
 	} // required by TS, but not using
 
 	renderSuggestion(item: FuzzyMatch<SuggesterItem>, el: HTMLElement): void {
-		el.createEl("div", { text: item.item.display });
+		const div = el.createEl("div");
+		div.setAttribute("data-suggestion-id", item.item.display);
+		// Check if it's a recent file and add a specific class or visual indicator
+		if (item.item.isRecent) {
+			div.setText(`Recent file: ${item.item.display}`);
+			div.addClass("recent-file-match");
+			div.style.fontWeight = "bold"; // Make recent files stand out
+		} else {
+			div.setText(item.item.display);
+		}
+	}
+
+	getSuggestions(query: string): FuzzyMatch<SuggesterItem>[] {
+		const suggestions = super.getSuggestions(query);
+		
+		// Sort suggestions to prioritize "Recent file:" matches
+		return suggestions.sort((a, b) => {
+			const aIsRecent = a.item.isRecent;
+			const bIsRecent = b.item.isRecent;
+			
+			if (aIsRecent && !bIsRecent) return -1;
+			if (!aIsRecent && bIsRecent) return 1;
+			// Fallback to default score sorting
+			return b.score - a.score;
+		});
 	}
 
 	enterTrigger(evt: KeyboardEvent): void {
-		const selectedText = document.querySelector(
-			".suggestion-item.is-selected div",
-		)?.textContent;
-		const item = this.data.find((i) => i.display === selectedText);
-		if (item) {
-			this.invokeCallback(item, evt);
-			this.close();
+		const selectedItem = document.querySelector(".suggestion-item.is-selected");
+		if (selectedItem) {
+			const selectedId = selectedItem
+				.querySelector("div")
+				?.getAttribute("data-suggestion-id");
+			if (selectedId) {
+				const item = this.data.find((i) => i.display === selectedId);
+				if (item) {
+					this.invokeCallback(item, evt);
+					this.close();
+				}
+			}
 		}
 	}
 
